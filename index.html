@@ -135,12 +135,13 @@
     }
     .skill-open-button:focus-visible { outline-offset: -4px; border-radius: 13px; }
     .skill-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; }
-    .skill-open-button .skill-card-top { margin-right: 34px; }
+    .skill-open-button .skill-card-top { margin-right: 76px; }
     .skill-card h3 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.015em; }
     .skill-card-meta { display: flex; gap: 15px; margin-top: 14px; color: var(--muted); font-size: 12px; }
     .meta-xp { color: var(--gold); }
     .arrow-icon { color: #77798a; }
     .skill-delete-button { position: absolute; top: 10px; right: 10px; z-index: 2; }
+    .skill-rename-button { position: absolute; top: 10px; right: 49px; z-index: 2; }
 
     .empty-state {
       display: flex; flex-direction: column; align-items: center; padding: 45px 20px;
@@ -499,6 +500,7 @@
               '<div class="skill-card-top"><h3>' + escapeHtml(skill.name) + '</h3><span class="arrow-icon" aria-hidden="true">↗</span></div>' +
               '<div class="skill-card-meta"><span>' + count + (count === 1 ? ' category' : ' categories') + '</span><span class="meta-xp">✦ ' + xpTotal + ' XP</span></div>' +
             '</button>' +
+            '<button class="delete-item-button skill-rename-button" type="button" data-action="rename-skill" data-skill-id="' + escapeHtml(skill.id) + '" aria-label="Rename ' + escapeHtml(skill.name) + '" title="Rename skill"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m4 16.5-.8 4.3 4.3-.8L19.7 7.8a2.1 2.1 0 0 0-3-3L4 16.5Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="m14.8 6.7 3 3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>' +
             '<button class="delete-item-button skill-delete-button" type="button" data-action="request-delete-skill" data-skill-id="' + escapeHtml(skill.id) + '" aria-label="Delete ' + escapeHtml(skill.name) + '" title="Delete skill"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' +
           '</div>';
         }).join("");
@@ -541,6 +543,7 @@
                     '</button>' +
                     '<span class="category-xp">' + category.xp + ' XP</span>' +
                     '<button class="xp-button" type="button" data-action="add-xp" data-category-id="' + escapeHtml(category.id) + '" aria-label="Add 1 XP to ' + escapeHtml(category.name) + '"><span aria-hidden="true">＋</span> 1 XP</button>' +
+                    '<button class="delete-item-button" type="button" data-action="rename-category" data-category-id="' + escapeHtml(category.id) + '" aria-label="Rename ' + escapeHtml(category.name) + '" title="Rename category"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m4 16.5-.8 4.3 4.3-.8L19.7 7.8a2.1 2.1 0 0 0-3-3L4 16.5Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="m14.8 6.7 3 3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>' +
                     '<button class="delete-item-button" type="button" data-action="request-delete-category" data-category-id="' + escapeHtml(category.id) + '" aria-label="Delete ' + escapeHtml(category.name) + '" title="Delete category"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' +
                   '</div>' +
                   (isOpen ? '<div class="category-notes"><div class="description-label"><h3>Category notes</h3><span class="autosave-label">Auto-saved</span></div>' +
@@ -610,6 +613,42 @@
             closeModal();
             renderDetail();
           }
+        });
+      }
+
+      function openRenameModal(type, id) {
+        var skill = type === "skill" ? getSkill(id) : getSkill(activeSkillId);
+        var category = type === "category" ? getCategory(skill, id) : null;
+        var item = type === "skill" ? skill : category;
+        if (!item) {
+          showToast("That " + type + " could not be found.");
+          return;
+        }
+
+        var label = type === "skill" ? "Skill title" : "Category title";
+        modalRoot.innerHTML =
+          '<div class="modal-backdrop" data-action="backdrop-close"><form class="modal" id="rename-form" role="dialog" aria-modal="true" aria-labelledby="rename-title">' +
+            '<h2 id="rename-title">Rename ' + type + '</h2><p>Change its title. Your notes and progress will stay the same.</p>' +
+            '<label for="item-name">' + label + '</label><input id="item-name" name="name" maxlength="60" required autocomplete="off">' +
+            '<div class="modal-actions"><button class="secondary-button" type="button" data-action="close-modal">Cancel</button><button class="primary-button" type="submit">Save name</button></div>' +
+          '</form></div>';
+        var input = document.getElementById("item-name");
+        input.value = item.name;
+        input.focus();
+        input.select();
+        document.getElementById("rename-form").addEventListener("submit", function (event) {
+          event.preventDefault();
+          var name = input.value.trim();
+          if (!name) {
+            input.focus();
+            return;
+          }
+          item.name = name;
+          saveState(true);
+          closeModal();
+          renderDashboard();
+          if (activeSkillId) renderDetail();
+          showToast("Renamed to " + name);
         });
       }
 
@@ -1027,6 +1066,10 @@
           openModal("skill");
         } else if (target.dataset.action === "add-category") {
           openModal("category");
+        } else if (target.dataset.action === "rename-skill") {
+          openRenameModal("skill", target.dataset.skillId);
+        } else if (target.dataset.action === "rename-category") {
+          openRenameModal("category", target.dataset.categoryId);
         } else if (target.dataset.action === "request-delete-skill") {
           openSkillDeleteConfirmation(target.dataset.skillId);
         } else if (target.dataset.action === "confirm-delete-skill") {
