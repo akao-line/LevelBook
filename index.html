@@ -1,0 +1,1119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11131a">
+  <title>Levelbook — Your personal skill log</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #11131a;
+      --panel: #191c26;
+      --panel-raised: #20232f;
+      --panel-hover: #262a37;
+      --line: #2b2e3b;
+      --text: #f2f0eb;
+      --muted: #9295a5;
+      --accent: #c4a6ff;
+      --accent-strong: #a77cff;
+      --green: #9cddb9;
+      --gold: #f0c77b;
+      --danger: #f09595;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse at 50% -20%, rgba(116, 87, 173, .16), transparent 55%),
+        var(--bg);
+    }
+
+    button, input, textarea { font: inherit; }
+    button { color: inherit; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    .app-shell { width: min(1120px, calc(100% - 48px)); margin: 0 auto; }
+    .topbar {
+      height: 78px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255,255,255,.07);
+    }
+    .topbar-actions, .auth-controls { display: flex; align-items: center; gap: 10px; }
+    .auth-controls { justify-content: flex-end; }
+    .auth-hint { color: var(--muted); font-size: 10px; }
+    .auth-email {
+      max-width: 150px; overflow: hidden; color: var(--muted); font-size: 11px;
+      text-overflow: ellipsis; white-space: nowrap;
+    }
+    .auth-button {
+      min-height: 36px; padding: 0 11px; border: 1px solid var(--line); border-radius: 9px;
+      color: var(--text); background: var(--panel-raised); cursor: pointer; font-size: 11px; font-weight: 650;
+    }
+    .auth-button:hover { border-color: #555064; background: var(--panel-hover); }
+    .brand { display: flex; align-items: center; gap: 11px; }
+    .brand-mark {
+      width: 35px; height: 35px; display: grid; place-items: center;
+      border: 1px solid rgba(196,166,255,.4); border-radius: 11px;
+      color: var(--accent); background: rgba(167,124,255,.12);
+    }
+    .brand-name { font-size: 15px; font-weight: 750; letter-spacing: .04em; }
+    .brand-caption { margin-top: 2px; color: var(--muted); font-size: 11px; letter-spacing: .04em; }
+    .save-indicator { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
+    .save-status { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .save-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 12px rgba(156,221,185,.45); }
+    .save-dot.local { background: var(--muted); box-shadow: none; }
+    .save-dot.pending { background: var(--gold); box-shadow: 0 0 12px rgba(240,199,123,.4); }
+    .save-dot.error { background: var(--danger); box-shadow: 0 0 12px rgba(240,149,149,.4); }
+
+    main { padding: 46px 0 72px; }
+    .eyebrow {
+      display: flex; align-items: center; gap: 9px; color: var(--accent);
+      font-size: 11px; font-weight: 750; letter-spacing: .14em; text-transform: uppercase;
+    }
+    .eyebrow-line { width: 20px; height: 1px; background: var(--accent-strong); }
+    h1 { margin: 13px 0 8px; font-size: clamp(29px, 5vw, 40px); line-height: 1.12; letter-spacing: -.045em; }
+    .page-intro { max-width: 560px; margin: 0; color: var(--muted); font-size: 14px; line-height: 1.7; }
+
+    .overview {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 30px 0 39px;
+    }
+    .stat-card {
+      min-height: 86px; padding: 17px 19px; border: 1px solid var(--line);
+      border-radius: 13px; background: rgba(25,28,38,.78);
+    }
+    .stat-label { color: var(--muted); font-size: 11px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; }
+    .stat-value { display: flex; align-items: baseline; gap: 7px; margin-top: 7px; font-size: 22px; font-weight: 740; letter-spacing: -.03em; }
+    .stat-unit { color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: 0; }
+    .stat-card.xp .stat-value { color: var(--gold); }
+
+    .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 15px; }
+    .section-title { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 17px; font-weight: 700; }
+    .count-badge { min-width: 23px; padding: 3px 7px; border-radius: 20px; color: var(--muted); background: var(--panel-raised); font-size: 11px; text-align: center; }
+    .primary-button, .secondary-button, .back-button, .xp-button, .category-tab, .icon-button {
+      border: 0; cursor: pointer; transition: background .16s ease, border-color .16s ease, transform .16s ease, color .16s ease;
+    }
+    .primary-button {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 41px; padding: 0 15px; border: 1px solid rgba(196,166,255,.5);
+      border-radius: 10px; color: #17131f; background: var(--accent); font-size: 13px; font-weight: 720;
+    }
+    .primary-button:hover { background: #d3bfff; transform: translateY(-1px); }
+    .secondary-button {
+      display: inline-flex; align-items: center; gap: 7px; min-height: 37px; padding: 0 12px;
+      border: 1px solid var(--line); border-radius: 9px; color: var(--text); background: var(--panel-raised);
+      font-size: 12px; font-weight: 650;
+    }
+    .secondary-button:hover { border-color: #555064; background: var(--panel-hover); }
+
+    .skill-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+    .skill-card {
+      position: relative; min-height: 145px; overflow: hidden;
+      border: 1px solid var(--line); border-radius: 14px; background: var(--panel);
+      transition: background .16s ease, border-color .16s ease, transform .16s ease;
+    }
+    .skill-card::after {
+      position: absolute; right: -25px; bottom: -53px; width: 130px; height: 130px;
+      border: 1px solid rgba(196,166,255,.08); border-radius: 50%; content: "";
+      box-shadow: 0 0 0 17px rgba(196,166,255,.025), 0 0 0 35px rgba(196,166,255,.02);
+      pointer-events: none;
+    }
+    .skill-card:hover { border-color: #514967; background: #1d202b; transform: translateY(-2px); }
+    .skill-open-button {
+      display: block; width: 100%; min-height: 145px; padding: 19px; border: 0;
+      color: var(--text); background: transparent; cursor: pointer; text-align: left;
+    }
+    .skill-open-button:focus-visible { outline-offset: -4px; border-radius: 13px; }
+    .skill-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; }
+    .skill-open-button .skill-card-top { margin-right: 34px; }
+    .skill-card h3 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.015em; }
+    .skill-card-meta { display: flex; gap: 15px; margin-top: 14px; color: var(--muted); font-size: 12px; }
+    .meta-xp { color: var(--gold); }
+    .arrow-icon { color: #77798a; }
+    .skill-delete-button { position: absolute; top: 10px; right: 10px; z-index: 2; }
+
+    .empty-state {
+      display: flex; flex-direction: column; align-items: center; padding: 45px 20px;
+      border: 1px dashed #393746; border-radius: 15px; background: rgba(25,28,38,.48); text-align: center;
+    }
+    .empty-icon {
+      width: 47px; height: 47px; display: grid; place-items: center; margin-bottom: 15px;
+      border: 1px solid #3b354b; border-radius: 14px; color: var(--accent); background: rgba(167,124,255,.08);
+    }
+    .empty-state h3 { margin: 0; font-size: 15px; }
+    .empty-state p { max-width: 340px; margin: 8px 0 18px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+
+    .detail-header { margin-bottom: 24px; }
+    .back-button {
+      display: inline-flex; align-items: center; gap: 7px; margin: 0 0 24px; padding: 0;
+      color: var(--muted); background: transparent; font-size: 12px; font-weight: 650;
+    }
+    .back-button:hover { color: var(--text); }
+    .detail-title-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; }
+    .detail-title-row h1 { margin-top: 8px; }
+    .detail-title-row .page-intro { margin-top: 0; }
+    .detail-summary { display: flex; gap: 18px; margin-top: 14px; color: var(--muted); font-size: 12px; }
+    .detail-summary .summary-xp { color: var(--gold); }
+
+    .detail-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+    .panel { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+    .categories-panel { padding: 20px; }
+    .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 15px; }
+    .panel-heading h2 { margin: 0; font-size: 14px; font-weight: 700; }
+    .category-list { display: flex; flex-direction: column; gap: 8px; }
+    .category-entry { overflow: hidden; border-radius: 11px; background: #1e212c; }
+    .category-row {
+      display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 9px;
+      border: 1px solid transparent;
+    }
+    .category-row.active { border-color: rgba(196,166,255,.38); background: rgba(167,124,255,.09); }
+    .category-tab {
+      display: flex; flex: 1; align-items: center; justify-content: space-between; gap: 10px;
+      min-width: 0; padding: 5px 3px; overflow: hidden; color: var(--text);
+      background: transparent; text-align: left; white-space: nowrap;
+      font-size: 13px; font-weight: 650;
+    }
+    .category-tab:hover { color: var(--accent); }
+    .category-name { overflow: hidden; text-overflow: ellipsis; }
+    .category-chevron { flex: 0 0 auto; color: var(--muted); transition: transform .16s ease; }
+    .category-row.active .category-chevron { transform: rotate(180deg); }
+    .category-xp { min-width: 58px; color: var(--gold); font-size: 12px; font-weight: 650; text-align: right; }
+    .category-notes { padding: 0 12px 13px; }
+    .category-notes .description-label { margin-bottom: 8px; }
+    .category-notes .description-label h3 { margin: 0; color: #c8c8d1; font-size: 11px; font-weight: 700; }
+    .category-notes .description-input { min-height: 100px; }
+    .xp-button {
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 70px; height: 34px;
+      border: 1px solid #3c3748; border-radius: 8px; color: var(--accent); background: #282432;
+      font-size: 12px; font-weight: 700;
+    }
+    .xp-button:hover { border-color: var(--accent); background: #332b43; transform: translateY(-1px); }
+    .xp-button:active { transform: scale(.97); }
+    .delete-item-button {
+      flex: 0 0 34px; width: 34px; height: 34px; display: grid; place-items: center;
+      border: 1px solid transparent; border-radius: 8px; color: var(--muted); background: transparent;
+    }
+    .delete-item-button:hover { border-color: rgba(240,149,149,.3); color: var(--danger); background: rgba(240,149,149,.08); }
+    .empty-categories { padding: 28px 14px; color: var(--muted); font-size: 13px; line-height: 1.6; text-align: center; }
+
+    .description-label { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; }
+    .description-label h2 { margin: 0; font-size: 14px; font-weight: 700; }
+    .autosave-label { color: var(--muted); font-size: 10px; }
+    .description-input {
+      display: block; width: 100%; min-height: 212px; resize: vertical; padding: 13px;
+      border: 1px solid var(--line); border-radius: 10px; color: var(--text);
+      background: #14161e; font-size: 13px; line-height: 1.65;
+    }
+    .description-input::placeholder { color: #737585; }
+    .skill-description-panel { margin-bottom: 16px; padding: 18px 20px; }
+    .skill-description-panel .description-input { min-height: 100px; }
+    .skill-notes-toggle {
+      display: flex; align-items: center; gap: 10px; width: 100%; min-height: 32px; padding: 0;
+      border: 0; color: var(--text); background: transparent; cursor: pointer; text-align: left;
+    }
+    .skill-notes-title { flex: 1; font-size: 14px; font-weight: 700; }
+    .skill-notes-chevron { flex: 0 0 auto; color: var(--muted); transition: transform .16s ease; }
+    .skill-notes-toggle[aria-expanded="true"] .skill-notes-chevron { transform: rotate(180deg); }
+    .skill-notes-content { margin-top: 12px; }
+    .undo-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 16px; }
+    .undo-hint { color: var(--muted); font-size: 11px; }
+    .undo-button { min-height: 35px; }
+    .undo-button:disabled { cursor: not-allowed; opacity: .45; }
+    .hidden { display: none !important; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 20px;
+      background: rgba(5,6,10,.72); backdrop-filter: blur(5px);
+    }
+    .modal {
+      width: min(420px, 100%); padding: 23px; border: 1px solid #383543;
+      border-radius: 15px; background: #1b1d27; box-shadow: 0 24px 80px rgba(0,0,0,.4);
+    }
+    .modal h2 { margin: 0; font-size: 19px; letter-spacing: -.025em; }
+    .modal p { margin: 7px 0 20px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+    .modal label { display: block; margin-bottom: 7px; color: #c8c8d1; font-size: 11px; font-weight: 700; }
+    .modal input {
+      width: 100%; height: 43px; padding: 0 12px; border: 1px solid #3a3b49;
+      border-radius: 9px; color: var(--text); background: #12141b; font-size: 13px;
+    }
+    .modal input::placeholder { color: #6f7180; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 19px; }
+    .danger-button {
+      display: inline-flex; align-items: center; justify-content: center; min-height: 37px; padding: 0 13px;
+      border: 1px solid #c7656b; border-radius: 9px; color: #fff; background: #a9424a;
+      cursor: pointer; font-size: 12px; font-weight: 700; transition: background .16s ease, transform .16s ease;
+    }
+    .danger-button:hover { background: #bd4d55; transform: translateY(-1px); }
+    .toast {
+      position: fixed; right: 24px; bottom: 24px; z-index: 10; padding: 11px 15px;
+      border: 1px solid #3c3948; border-radius: 10px; color: var(--text);
+      background: #24232d; box-shadow: 0 8px 28px rgba(0,0,0,.3); font-size: 12px;
+      animation: toast-in .18s ease-out;
+    }
+    @keyframes toast-in { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
+
+    @media (max-width: 700px) {
+      .app-shell { width: min(100% - 32px, 540px); }
+      .topbar { height: auto; min-height: 78px; flex-wrap: wrap; gap: 12px; padding: 14px 0; }
+      .topbar-actions { width: 100%; justify-content: space-between; }
+      main { padding-top: 34px; }
+      .detail-layout { grid-template-columns: 1fr; }
+      .overview { gap: 8px; margin: 24px 0 31px; }
+      .stat-card { min-height: 76px; padding: 13px 12px; }
+      .stat-label { font-size: 9px; }
+      .stat-value { font-size: 19px; }
+      .skill-grid { grid-template-columns: 1fr; }
+      .skill-card { min-height: 125px; }
+      .skill-open-button { min-height: 125px; }
+    }
+    @media (max-width: 430px) {
+      .app-shell { width: calc(100% - 28px); }
+      .brand-caption { display: none; }
+      .save-indicator { font-size: 10px; }
+      .overview { grid-template-columns: repeat(2, 1fr); }
+      .stat-card { padding: 12px 9px; }
+      .stat-value { gap: 4px; font-size: 17px; }
+      .stat-unit { font-size: 10px; }
+      .section-heading { align-items: flex-start; }
+      .primary-button { min-height: 38px; padding: 0 10px; font-size: 11px; }
+      .detail-title-row { align-items: flex-start; flex-wrap: wrap; }
+      .detail-title-row > div:first-child { min-width: 0; max-width: 100%; }
+      .detail-title-row .primary-button { flex-shrink: 0; }
+      .undo-row { flex-wrap: wrap; }
+      .undo-hint { flex: 1 1 150px; }
+      .toast { right: 14px; bottom: 14px; left: 14px; max-width: calc(100vw - 28px); }
+    }
+    @media (max-width: 360px) {
+      .app-shell { width: calc(100% - 24px); }
+      .save-indicator { gap: 5px; font-size: 9px; }
+      .overview { grid-template-columns: 1fr; }
+      .stat-card { display: flex; align-items: center; justify-content: space-between; min-height: 62px; }
+      .stat-value { margin-top: 0; }
+      .section-heading { flex-wrap: wrap; }
+      .section-heading > .primary-button { flex: 1 1 100%; }
+      .category-row { flex-wrap: wrap; gap: 6px; padding: 8px; }
+      .category-tab { flex: 1 0 100%; }
+      .category-xp { margin-left: auto; min-width: 42px; font-size: 11px; }
+      .xp-button { min-width: 60px; height: 32px; }
+      .category-row .delete-item-button { flex-basis: 32px; width: 32px; height: 32px; }
+      .modal-backdrop { padding: 12px; }
+      .modal { padding: 18px; }
+      .modal-actions { display: grid; grid-template-columns: 1fr; }
+    }
+    @media (min-width: 361px) and (max-width: 380px) {
+      .category-row { flex-wrap: wrap; gap: 6px; padding: 8px; }
+      .category-tab { flex: 1 0 100%; }
+      .category-xp { margin-left: auto; min-width: 42px; font-size: 11px; }
+      .xp-button { min-width: 60px; height: 32px; }
+      .category-row .delete-item-button { flex-basis: 32px; width: 32px; height: 32px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M12 3.5 14.2 9l5.8 2.2-5.8 2.2-2.2 5.8-2.2-5.8L4 11.2 9.8 9 12 3.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z" fill="currentColor"/></svg>
+        </div>
+        <div><div class="brand-name">LEVELBOOK</div><div class="brand-caption">YOUR PERSONAL PROGRESSION GUIDE</div></div>
+      </div>
+      <div class="topbar-actions">
+        <div class="save-indicator"><span class="save-dot local"></span><span id="save-status" class="save-status">Local save only</span></div>
+        <div id="auth-controls" class="auth-controls"><span class="auth-hint">Firebase setup required</span></div>
+      </div>
+    </header>
+
+    <main>
+      <section id="dashboard">
+        <div class="eyebrow"><span class="eyebrow-line"></span> PLAYER OVERVIEW</div>
+        <h1>Your progression</h1>
+        <div class="overview" aria-label="Your totals">
+          <div class="stat-card"><div class="stat-label">Skills</div><div class="stat-value"><span id="skill-total">0</span><span class="stat-unit">tracked</span></div></div>
+          <div class="stat-card xp"><div class="stat-label">Total experience</div><div class="stat-value"><span id="xp-total">0</span><span class="stat-unit">XP</span></div></div>
+        </div>
+
+        <div class="section-heading">
+          <h2 class="section-title">My skills <span id="skill-count" class="count-badge">0</span></h2>
+          <button id="add-skill-button" class="primary-button" type="button"><span aria-hidden="true">＋</span> Add a skill</button>
+        </div>
+        <div id="skill-grid" class="skill-grid"></div>
+      </section>
+
+      <section id="skill-detail" class="hidden"></section>
+    </main>
+  </div>
+
+  <div id="modal-root"></div>
+  <div id="toast-root" aria-live="polite"></div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      var STORAGE_KEY = "levelbook-data-v1";
+      var FIREBASE_CONFIG = {
+        apiKey: "AIzaSyB3IhEZHGQKJSmtrikMCUlxVIVfFvYy0i0",
+        authDomain: "levelbook-e0ba9.firebaseapp.com",
+        projectId: "levelbook-e0ba9",
+        storageBucket: "levelbook-e0ba9.firebasestorage.app",
+        messagingSenderId: "511022497443",
+        appId: "1:511022497443:web:c2da1af0ce2c3d5510916",
+        measurementId: "G-FPZQTKZYES"
+      };
+      var state = loadState();
+      var activeSkillId = null;
+      var activeCategoryId = null;
+      var skillNotesOpen = false;
+      var toastTimer = null;
+      var firebaseAuth = null;
+      var firestore = null;
+      var cloudUser = null;
+      var cloudUnsubscribe = null;
+      var cloudSaveTimer = null;
+      var cloudWriteQueue = Promise.resolve(true);
+      var cloudSessionVersion = 0;
+
+      var dashboard = document.getElementById("dashboard");
+      var detail = document.getElementById("skill-detail");
+      var skillGrid = document.getElementById("skill-grid");
+      var modalRoot = document.getElementById("modal-root");
+
+      function makeId() {
+        if (window.crypto && typeof window.crypto.randomUUID === "function") return window.crypto.randomUUID();
+        return "id-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
+      }
+
+      function loadState() {
+        try {
+          var saved = window.localStorage.getItem(STORAGE_KEY);
+          if (!saved) return { skills: [], xpHistory: [] };
+            return normalizeState(JSON.parse(saved));
+          } catch (error) {
+            console.error("Could not load Levelbook data:", error);
+            return { skills: [], xpHistory: [] };
+          }
+      }
+
+      function normalizeState(value) {
+          if (!value || typeof value !== "object" || !Array.isArray(value.skills)) {
+            return { skills: [], xpHistory: [] };
+          }
+          var skills = value.skills.filter(function (skill) {
+            return skill && typeof skill.id === "string" && typeof skill.name === "string";
+          }).map(function (skill) {
+            return {
+              id: skill.id,
+              name: skill.name,
+              description: typeof skill.description === "string" ? skill.description : "",
+              categories: Array.isArray(skill.categories) ? skill.categories.filter(function (category) {
+                return category && typeof category.id === "string" && typeof category.name === "string";
+              }).map(function (category) {
+                return {
+                  id: category.id,
+                  name: category.name,
+                  description: typeof category.description === "string" ? category.description : "",
+                  xp: Number.isFinite(category.xp) && category.xp >= 0 ? Math.floor(category.xp) : 0
+                };
+              }) : []
+            };
+          });
+        var xpHistory = Array.isArray(value.xpHistory) ? value.xpHistory.filter(function (action) {
+            return action && typeof action.skillId === "string" && typeof action.categoryId === "string";
+        }) : [];
+        return { skills: skills, xpHistory: xpHistory };
+      }
+
+      function saveState(immediate) {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          if (firestore && cloudUser) {
+            if (immediate) {
+              writeCloudSnapshot(cloudUser.uid, normalizeState(state));
+            } else {
+              queueCloudSave();
+            }
+          } else {
+            setSyncStatus(hasCloudConfiguration() ? "Saved locally · sign in to sync" : "Saved on this device", "local");
+          }
+        } catch (error) {
+          console.error("Could not save Levelbook data:", error);
+          setSyncStatus("Could not save locally", "error");
+          showToast("Your changes could not be saved in this browser.");
+        }
+      }
+
+      function escapeHtml(value) {
+        return String(value).replace(/[&<>"']/g, function (character) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[character];
+        });
+      }
+
+      function getSkill(id) {
+        return state.skills.find(function (skill) { return skill.id === id; }) || null;
+      }
+
+      function getCategory(skill, id) {
+        return skill ? skill.categories.find(function (category) { return category.id === id; }) || null : null;
+      }
+
+      function getSkillXp(skill) {
+        return skill.categories.reduce(function (sum, category) { return sum + category.xp; }, 0);
+      }
+
+      function renderDashboard() {
+        var xp = state.skills.reduce(function (sum, skill) { return sum + getSkillXp(skill); }, 0);
+        document.getElementById("skill-total").textContent = state.skills.length;
+        document.getElementById("xp-total").textContent = xp;
+        document.getElementById("skill-count").textContent = state.skills.length;
+
+        if (!state.skills.length) {
+          skillGrid.innerHTML =
+            '<div class="empty-state" style="grid-column:1/-1">' +
+              '<div class="empty-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>' +
+              '<h3>Your journey starts here</h3>' +
+              '<p>Add your first skill to build a handbook that’s entirely your own. You can organize it into any categories you like.</p>' +
+              '<button class="primary-button" type="button" data-action="add-skill"><span aria-hidden="true">＋</span> Create your first skill</button>' +
+            '</div>';
+          return;
+        }
+
+        skillGrid.innerHTML = state.skills.map(function (skill) {
+          var count = skill.categories.length;
+          var xpTotal = getSkillXp(skill);
+          return '<div class="skill-card">' +
+            '<button class="skill-open-button" type="button" data-skill-id="' + escapeHtml(skill.id) + '" aria-label="Open ' + escapeHtml(skill.name) + '">' +
+              '<div class="skill-card-top"><h3>' + escapeHtml(skill.name) + '</h3><span class="arrow-icon" aria-hidden="true">↗</span></div>' +
+              '<div class="skill-card-meta"><span>' + count + (count === 1 ? ' category' : ' categories') + '</span><span class="meta-xp">✦ ' + xpTotal + ' XP</span></div>' +
+            '</button>' +
+            '<button class="delete-item-button skill-delete-button" type="button" data-action="request-delete-skill" data-skill-id="' + escapeHtml(skill.id) + '" aria-label="Delete ' + escapeHtml(skill.name) + '" title="Delete skill"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' +
+          '</div>';
+        }).join("");
+      }
+
+      function renderDetail() {
+        var skill = getSkill(activeSkillId);
+        if (!skill) {
+          activeSkillId = null;
+          activeCategoryId = null;
+          showDashboard();
+          return;
+        }
+
+        if (activeCategoryId && !getCategory(skill, activeCategoryId)) {
+          activeCategoryId = null;
+        }
+
+        detail.innerHTML =
+          '<div class="detail-header">' +
+            '<button class="back-button" type="button" data-action="back"><span aria-hidden="true">←</span> All skills</button>' +
+            '<div class="detail-title-row"><div><div class="eyebrow"><span class="eyebrow-line"></span> SKILL HANDBOOK</div><h1>' + escapeHtml(skill.name) + '</h1>' +
+              '<div class="detail-summary"><span>' + skill.categories.length + (skill.categories.length === 1 ? ' category' : ' categories') + '</span><span class="summary-xp">✦ ' + getSkillXp(skill) + ' XP earned</span></div></div>' +
+              '<button class="primary-button" type="button" data-action="add-category"><span aria-hidden="true">＋</span> Add category</button></div>' +
+          '</div>' +
+          '<section class="panel skill-description-panel">' +
+            '<button class="skill-notes-toggle" type="button" data-action="toggle-skill-notes" aria-expanded="' + skillNotesOpen + '">' +
+              '<span class="skill-notes-title">Skill notes</span><span class="autosave-label">Auto-saved</span><span class="skill-notes-chevron" aria-hidden="true">⌄</span>' +
+            '</button>' +
+            (skillNotesOpen ? '<div class="skill-notes-content"><textarea class="description-input" data-description="skill" aria-label="Skill description" placeholder="What does this skill mean to you? Add goals, notes, or anything you want to remember…">' + escapeHtml(skill.description) + '</textarea></div>' : '') +
+          '</section>' +
+          '<div class="detail-layout">' +
+            '<section class="panel categories-panel"><div class="panel-heading"><h2>Your categories</h2><span class="count-badge">' + skill.categories.length + '</span></div>' +
+              (skill.categories.length ? '<div class="category-list">' + skill.categories.map(function (category) {
+                var isOpen = category.id === activeCategoryId;
+                return '<div class="category-entry">' +
+                  '<div class="category-row' + (isOpen ? ' active' : '') + '">' +
+                    '<button class="category-tab" type="button" data-category-id="' + escapeHtml(category.id) + '" aria-expanded="' + isOpen + '">' +
+                      '<span class="category-name">' + escapeHtml(category.name) + '</span><span class="category-chevron" aria-hidden="true">⌄</span>' +
+                    '</button>' +
+                    '<span class="category-xp">' + category.xp + ' XP</span>' +
+                    '<button class="xp-button" type="button" data-action="add-xp" data-category-id="' + escapeHtml(category.id) + '" aria-label="Add 1 XP to ' + escapeHtml(category.name) + '"><span aria-hidden="true">＋</span> 1 XP</button>' +
+                    '<button class="delete-item-button" type="button" data-action="request-delete-category" data-category-id="' + escapeHtml(category.id) + '" aria-label="Delete ' + escapeHtml(category.name) + '" title="Delete category"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' +
+                  '</div>' +
+                  (isOpen ? '<div class="category-notes"><div class="description-label"><h3>Category notes</h3><span class="autosave-label">Auto-saved</span></div>' +
+                    '<textarea class="description-input" data-description="category" aria-label="' + escapeHtml(category.name) + ' description" placeholder="Write a description, practice notes, or a goal for this category…">' + escapeHtml(category.description) + '</textarea></div>' : '') +
+                '</div>';
+              }).join("") + '</div>' : '<div class="empty-categories">No categories yet. Add one to start tracking practice in this skill.</div>') +
+            '</section>' +
+          '</div>' +
+          '<div class="undo-row"><span class="undo-hint">Undo the most recent XP allocation.</span><button class="secondary-button undo-button" type="button" data-action="undo-xp"' +
+            (state.xpHistory.length ? '' : ' disabled') + '><span aria-hidden="true">↶</span> Undo last XP</button></div>';
+      }
+
+      function showDashboard() {
+        activeSkillId = null;
+        activeCategoryId = null;
+        skillNotesOpen = false;
+        detail.classList.add("hidden");
+        dashboard.classList.remove("hidden");
+        renderDashboard();
+      }
+
+      function showSkill(id) {
+        activeSkillId = id;
+        activeCategoryId = null;
+        skillNotesOpen = false;
+        dashboard.classList.add("hidden");
+        detail.classList.remove("hidden");
+        renderDetail();
+      }
+
+      function openModal(type) {
+        var isSkill = type === "skill";
+        var title = isSkill ? "Add a skill" : "Add a category";
+        var description = isSkill
+          ? "Give your skill a name. You can organize it into custom categories next."
+          : "Make a category that fits the way you want to track this skill.";
+        var label = isSkill ? "Skill title" : "Category title";
+        var placeholder = isSkill ? "e.g. Drawing, Cooking, Japanese…" : "e.g. Sketching, Knife skills, Vocabulary…";
+        modalRoot.innerHTML =
+          '<div class="modal-backdrop" data-action="backdrop-close"><form class="modal" id="create-form" role="dialog" aria-modal="true" aria-labelledby="modal-title">' +
+            '<h2 id="modal-title">' + title + '</h2><p>' + description + '</p>' +
+            '<label for="item-name">' + label + '</label><input id="item-name" name="name" maxlength="60" required autocomplete="off" placeholder="' + placeholder + '">' +
+            '<div class="modal-actions"><button class="secondary-button" type="button" data-action="close-modal">Cancel</button><button class="primary-button" type="submit">Create</button></div>' +
+          '</form></div>';
+        var input = document.getElementById("item-name");
+        input.focus();
+        document.getElementById("create-form").addEventListener("submit", function (event) {
+          event.preventDefault();
+          var name = input.value.trim();
+          if (!name) {
+            input.focus();
+            return;
+          }
+          if (isSkill) {
+            var skill = { id: makeId(), name: name, description: "", categories: [] };
+            state.skills.push(skill);
+            saveState(true);
+            closeModal();
+            showSkill(skill.id);
+          } else {
+            var currentSkill = getSkill(activeSkillId);
+            if (!currentSkill) return;
+            var category = { id: makeId(), name: name, description: "", xp: 0 };
+            currentSkill.categories.push(category);
+            activeCategoryId = category.id;
+            saveState(true);
+            closeModal();
+            renderDetail();
+          }
+        });
+      }
+
+      function openDeleteConfirmation(categoryId) {
+        var skill = getSkill(activeSkillId);
+        var category = getCategory(skill, categoryId);
+        if (!category) {
+          showToast("That category could not be found.");
+          return;
+        }
+        modalRoot.innerHTML =
+          '<div class="modal-backdrop" data-action="backdrop-close"><section class="modal" role="alertdialog" aria-modal="true" aria-labelledby="delete-title" aria-describedby="delete-description">' +
+            '<h2 id="delete-title">Delete this category?</h2>' +
+            '<p id="delete-description">“' + escapeHtml(category.name) + '” and its notes will be deleted. Its ' + category.xp + ' XP will also be removed. This can’t be undone.</p>' +
+            '<div class="modal-actions"><button class="secondary-button" id="cancel-delete-category" type="button" data-action="close-modal">Keep category</button>' +
+              '<button class="danger-button" type="button" data-action="confirm-delete-category" data-category-id="' + escapeHtml(category.id) + '">Delete category</button></div>' +
+          '</section></div>';
+        document.getElementById("cancel-delete-category").focus();
+      }
+
+      function openSkillDeleteConfirmation(skillId) {
+        var skill = getSkill(skillId);
+        if (!skill) {
+          showToast("That skill could not be found.");
+          return;
+        }
+        var categoryCount = skill.categories.length;
+        var xp = getSkillXp(skill);
+        modalRoot.innerHTML =
+          '<div class="modal-backdrop" data-action="backdrop-close"><section class="modal" role="alertdialog" aria-modal="true" aria-labelledby="delete-title" aria-describedby="delete-description">' +
+            '<h2 id="delete-title">Delete this skill?</h2>' +
+            '<p id="delete-description">Deleting “' + escapeHtml(skill.name) + '” removes its notes, ' + categoryCount + (categoryCount === 1 ? ' category' : ' categories') + ', and ' + xp + ' XP. This can’t be undone.</p>' +
+            '<div class="modal-actions"><button class="secondary-button" id="cancel-delete-skill" type="button" data-action="close-modal">Keep skill</button>' +
+              '<button class="danger-button" type="button" data-action="confirm-delete-skill" data-skill-id="' + escapeHtml(skill.id) + '">Delete skill</button></div>' +
+          '</section></div>';
+        document.getElementById("cancel-delete-skill").focus();
+      }
+
+      function deleteCategory(categoryId) {
+        var skill = getSkill(activeSkillId);
+        var category = getCategory(skill, categoryId);
+        if (!skill || !category) {
+          closeModal();
+          showToast("That category could not be found.");
+          return;
+        }
+
+        skill.categories = skill.categories.filter(function (item) { return item.id !== category.id; });
+        state.xpHistory = state.xpHistory.filter(function (action) {
+          return action.skillId !== skill.id || action.categoryId !== category.id;
+        });
+        if (activeCategoryId === category.id) activeCategoryId = null;
+        saveState(true);
+        closeModal();
+        renderDetail();
+        showToast("Deleted " + category.name);
+      }
+
+      function deleteSkill(skillId) {
+        var skill = getSkill(skillId);
+        if (!skill) {
+          closeModal();
+          showToast("That skill could not be found.");
+          return;
+        }
+
+        state.skills = state.skills.filter(function (item) { return item.id !== skill.id; });
+        state.xpHistory = state.xpHistory.filter(function (action) { return action.skillId !== skill.id; });
+        if (activeSkillId === skill.id) {
+          activeSkillId = null;
+          activeCategoryId = null;
+          skillNotesOpen = false;
+        }
+        saveState(true);
+        closeModal();
+        showDashboard();
+        showToast("Deleted " + skill.name);
+      }
+
+      function closeModal() { modalRoot.innerHTML = ""; }
+
+      function showToast(message) {
+        var root = document.getElementById("toast-root");
+        root.innerHTML = '<div class="toast" role="status">' + escapeHtml(message) + '</div>';
+        window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(function () { root.innerHTML = ""; }, 2600);
+      }
+
+      function hasCloudConfiguration() {
+        return FIREBASE_CONFIG.apiKey.indexOf("YOUR_") === -1 &&
+          FIREBASE_CONFIG.projectId.indexOf("YOUR_") === -1 &&
+          FIREBASE_CONFIG.appId.indexOf("YOUR_") === -1;
+      }
+
+      function supportsFirebaseAuth() {
+        return window.location.protocol === "https:" || window.location.protocol === "http:";
+      }
+
+      function setSyncStatus(message, tone) {
+        var status = document.getElementById("save-status");
+        var dot = document.querySelector(".save-dot");
+        if (status) status.textContent = message;
+        if (dot) dot.className = "save-dot" + (tone ? " " + tone : "");
+      }
+
+      function renderAuthControls() {
+        var controls = document.getElementById("auth-controls");
+        if (!controls) return;
+        if (!hasCloudConfiguration()) {
+          controls.innerHTML = '<span class="auth-hint">Firebase setup required</span>';
+        } else if (!supportsFirebaseAuth()) {
+          controls.innerHTML = '<span class="auth-hint">Open the HTTPS site to sync</span>';
+        } else if (!firebaseAuth || !firestore) {
+          controls.innerHTML = '<span class="auth-hint">Firebase unavailable</span>';
+        } else if (cloudUser) {
+          var email = cloudUser.email || "Signed in";
+          controls.innerHTML = '<span class="auth-email" title="' + escapeHtml(email) + '">' + escapeHtml(email) + '</span>' +
+            '<button class="auth-button" type="button" data-action="google-sign-out">Sign out</button>';
+        } else {
+          controls.innerHTML = '<button class="auth-button" type="button" data-action="google-sign-in">Continue with Google</button>';
+        }
+      }
+
+      function hasSavedProgress(value) {
+        return value.skills.length > 0 || value.xpHistory.length > 0;
+      }
+
+      function mergeProgress(localState, remoteState) {
+        var merged = normalizeState(remoteState);
+        localState.skills.forEach(function (localSkill) {
+          var cloudSkill = merged.skills.find(function (skill) { return skill.id === localSkill.id; });
+          if (!cloudSkill) {
+            merged.skills.push(localSkill);
+            return;
+          }
+          if (!cloudSkill.description && localSkill.description) cloudSkill.description = localSkill.description;
+          localSkill.categories.forEach(function (localCategory) {
+            var cloudCategory = cloudSkill.categories.find(function (category) { return category.id === localCategory.id; });
+            if (!cloudCategory) {
+              cloudSkill.categories.push(localCategory);
+              return;
+            }
+            if (!cloudCategory.description && localCategory.description) cloudCategory.description = localCategory.description;
+            cloudCategory.xp = Math.max(cloudCategory.xp, localCategory.xp);
+          });
+        });
+
+        var cloudHistoryCounts = Object.create(null);
+        merged.xpHistory.forEach(function (action) {
+          var key = JSON.stringify([action.skillId, action.categoryId]);
+          cloudHistoryCounts[key] = (cloudHistoryCounts[key] || 0) + 1;
+        });
+        var localHistoryCounts = Object.create(null);
+        localState.xpHistory.forEach(function (action) {
+          var key = JSON.stringify([action.skillId, action.categoryId]);
+          localHistoryCounts[key] = (localHistoryCounts[key] || 0) + 1;
+          if (localHistoryCounts[key] > (cloudHistoryCounts[key] || 0)) merged.xpHistory.push(action);
+        });
+        return merged;
+      }
+
+      function saveLocalBackup(userId, value) {
+        try {
+          var backupKey = STORAGE_KEY + "-before-cloud-" + userId;
+          if (!window.localStorage.getItem(backupKey)) {
+            window.localStorage.setItem(backupKey, JSON.stringify(value));
+          }
+          return true;
+        } catch (error) {
+          console.error("Could not preserve this device's local progress:", error);
+          return false;
+        }
+      }
+
+      function savePendingCloudBackup(userId, value) {
+        try {
+          var backupKey = STORAGE_KEY + "-pending-sync-" + userId + "-" + Date.now();
+          window.localStorage.setItem(backupKey, JSON.stringify(value));
+          return true;
+        } catch (error) {
+          console.error("Could not preserve unsynced progress:", error);
+          return false;
+        }
+      }
+
+      function writeCloudSnapshot(userId, snapshot) {
+        setSyncStatus("Syncing…", "pending");
+        var operation = cloudWriteQueue.then(function () {
+          if (!firestore || !cloudUser || cloudUser.uid !== userId) return true;
+          return firestore.collection("skillbooks").doc(userId).set({
+            data: snapshot,
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          }).then(function () {
+            if (cloudUser && cloudUser.uid === userId) setSyncStatus("Synced online", "");
+            return true;
+          });
+        });
+
+        cloudWriteQueue = operation.catch(function (error) {
+          console.error("Could not sync Levelbook data:", error);
+          if (cloudUser && cloudUser.uid === userId) {
+            setSyncStatus("Sync failed", "error");
+            showToast("Cloud sync failed. Your changes are still saved in this browser.");
+          }
+          return false;
+        });
+        return cloudWriteQueue;
+      }
+
+      function queueCloudSave() {
+        if (!firestore || !cloudUser) return;
+        window.clearTimeout(cloudSaveTimer);
+        setSyncStatus("Syncing…", "pending");
+        var userId = cloudUser.uid;
+        cloudSaveTimer = window.setTimeout(function () {
+          cloudSaveTimer = null;
+          writeCloudSnapshot(userId, normalizeState(state));
+        }, 450);
+      }
+
+      function flushCloudSave() {
+        if (!cloudUser) return Promise.resolve(false);
+        window.clearTimeout(cloudSaveTimer);
+        cloudSaveTimer = null;
+        return writeCloudSnapshot(cloudUser.uid, normalizeState(state));
+      }
+
+      function storeCloudStateLocally(value) {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(value));
+        } catch (error) {
+          console.error("Cloud data could not be cached in this browser:", error);
+          showToast("Cloud data loaded, but this browser could not cache a local copy.");
+        }
+      }
+
+      function subscribeToCloud(userId, sessionVersion) {
+        if (cloudUnsubscribe) {
+          cloudUnsubscribe();
+          cloudUnsubscribe = null;
+        }
+
+        cloudUnsubscribe = firestore.collection("skillbooks").doc(userId).onSnapshot(function (document) {
+          if (sessionVersion !== cloudSessionVersion || !cloudUser || cloudUser.uid !== userId || !document.exists) return;
+          var incoming = normalizeState(document.data().data);
+          if (JSON.stringify(incoming) === JSON.stringify(state) || cloudSaveTimer !== null) return;
+          state = incoming;
+          storeCloudStateLocally(state);
+          renderDashboard();
+          if (activeSkillId) renderDetail();
+          setSyncStatus("Synced online", "");
+        }, function (error) {
+          if (sessionVersion !== cloudSessionVersion || !cloudUser || cloudUser.uid !== userId) return;
+          console.error("Live cloud sync is unavailable:", error);
+          setSyncStatus("Live sync unavailable", "error");
+          showToast("Cloud saves are enabled, but live updates are unavailable.");
+          });
+      }
+
+      async function loadCloudState(user, sessionVersion) {
+        setSyncStatus("Loading cloud data…", "pending");
+        var document = await firestore.collection("skillbooks").doc(user.uid).get();
+        if (sessionVersion !== cloudSessionVersion || !cloudUser || cloudUser.uid !== user.uid) return;
+
+        var localState = normalizeState(state);
+        if (!document.exists) {
+          var uploaded = await writeCloudSnapshot(user.uid, localState);
+          if (!uploaded) throw new Error("Initial cloud upload failed.");
+        } else {
+          var remoteState = normalizeState(document.data().data);
+          var mergedState = mergeProgress(localState, remoteState);
+          if (hasSavedProgress(localState) && JSON.stringify(localState) !== JSON.stringify(remoteState)) {
+            if (!saveLocalBackup(user.uid, localState)) {
+              throw new Error("Could not preserve this device's previous progress before loading cloud data.");
+            }
+            showToast("Local and cloud progress were combined. A copy of the original local data was kept on this device.");
+          }
+          state = mergedState;
+          storeCloudStateLocally(state);
+          renderDashboard();
+          if (activeSkillId) renderDetail();
+          if (JSON.stringify(mergedState) !== JSON.stringify(remoteState)) {
+            var mergedUpload = await writeCloudSnapshot(user.uid, mergedState);
+            if (!mergedUpload) throw new Error("Merged progress could not be uploaded.");
+          } else {
+            setSyncStatus("Synced online", "");
+          }
+        }
+        subscribeToCloud(user.uid, sessionVersion);
+      }
+
+      async function handleAuthSession(session) {
+        if (!session) {
+          var previousUser = cloudUser;
+          cloudSessionVersion += 1;
+          cloudUser = null;
+          if (cloudUnsubscribe) {
+            cloudUnsubscribe();
+            cloudUnsubscribe = null;
+          }
+          if (previousUser) {
+            saveLocalBackup(previousUser.uid, normalizeState(state));
+            state = { skills: [], xpHistory: [] };
+            try {
+              window.localStorage.removeItem(STORAGE_KEY);
+            } catch (error) {
+              console.error("Could not clear the signed-out cloud cache:", error);
+            }
+            showDashboard();
+          }
+          renderAuthControls();
+          setSyncStatus(hasCloudConfiguration() ? "Sign in to sync" : "Saved on this device", "local");
+          return;
+        }
+
+        if (cloudUser && cloudUser.uid === session.uid) {
+          renderAuthControls();
+          return;
+        }
+
+        cloudUser = session;
+        cloudSessionVersion += 1;
+        var sessionVersion = cloudSessionVersion;
+        renderAuthControls();
+        try {
+          await loadCloudState(session, sessionVersion);
+        } catch (error) {
+          console.error("Could not load cloud progress:", error);
+          if (sessionVersion === cloudSessionVersion) {
+            setSyncStatus("Cloud sync failed", "error");
+            showToast("Could not load cloud progress. Check Firebase setup and Firestore rules.");
+          }
+        }
+      }
+
+      function initializeCloud() {
+        if (!hasCloudConfiguration()) {
+          renderAuthControls();
+          setSyncStatus("Local save only", "local");
+          return;
+        }
+        if (!supportsFirebaseAuth()) {
+          renderAuthControls();
+          setSyncStatus("Open HTTPS site to sync", "local");
+          return;
+        }
+        if (!window.firebase || typeof window.firebase.initializeApp !== "function" ||
+            typeof window.firebase.firestore !== "function" || typeof window.firebase.auth !== "function") {
+          console.error("Firebase client libraries did not load.");
+          renderAuthControls();
+          setSyncStatus("Firebase unavailable", "error");
+          return;
+        }
+
+        try {
+          firebase.initializeApp(FIREBASE_CONFIG);
+          firebaseAuth = firebase.auth();
+          firestore = firebase.firestore();
+        } catch (error) {
+          console.error("Could not initialize Firebase:", error);
+          renderAuthControls();
+          setSyncStatus("Firebase setup invalid", "error");
+          showToast("Firebase configuration is invalid.");
+          return;
+        }
+
+        renderAuthControls();
+        firebaseAuth.onAuthStateChanged(function (user) {
+          handleAuthSession(user).catch(function (error) {
+            console.error("Could not process the sign-in state:", error);
+            setSyncStatus("Cloud sync failed", "error");
+            showToast("Could not finish setting up cloud sync.");
+          });
+        });
+        firebaseAuth.getRedirectResult().catch(function (error) {
+          console.error("Could not finish Google sign-in:", error);
+          setSyncStatus("Sign-in failed", "error");
+          showToast("Google sign-in failed. Check Firebase Authentication settings.");
+        });
+      }
+
+      async function signInWithGoogle() {
+        try {
+          var provider = new firebase.auth.GoogleAuthProvider();
+          await firebaseAuth.signInWithRedirect(provider);
+        } catch (error) {
+          console.error("Google sign-in failed:", error);
+          setSyncStatus("Sign-in failed", "error");
+          showToast("Google sign-in failed. Check Firebase Authentication and authorized domains.");
+        }
+      }
+
+      async function signOut() {
+        var synced = await flushCloudSave();
+        if (!synced) {
+          if (!cloudUser || !savePendingCloudBackup(cloudUser.uid, normalizeState(state))) {
+            showToast("Could not sync or preserve your latest changes. You are still signed in.");
+            return;
+          }
+          showToast("Cloud sync failed. A local recovery copy was saved before signing out.");
+        }
+        try {
+          await firebaseAuth.signOut();
+        } catch (error) {
+          console.error("Sign-out failed:", error);
+          showToast("Could not sign out. Please try again.");
+        }
+      }
+
+      function handleClick(event) {
+        var target = event.target.closest("button, [data-action='backdrop-close']");
+        if (!target) return;
+
+        if (target.dataset.action === "google-sign-in") {
+          signInWithGoogle();
+        } else if (target.dataset.action === "google-sign-out") {
+          signOut();
+        } else if (target.dataset.action === "add-skill") {
+          openModal("skill");
+        } else if (target.dataset.action === "add-category") {
+          openModal("category");
+        } else if (target.dataset.action === "request-delete-skill") {
+          openSkillDeleteConfirmation(target.dataset.skillId);
+        } else if (target.dataset.action === "confirm-delete-skill") {
+          deleteSkill(target.dataset.skillId);
+        } else if (target.dataset.action === "request-delete-category") {
+          openDeleteConfirmation(target.dataset.categoryId);
+        } else if (target.dataset.action === "confirm-delete-category") {
+          deleteCategory(target.dataset.categoryId);
+        } else if (target.dataset.action === "back") {
+          showDashboard();
+        } else if (target.dataset.action === "toggle-skill-notes") {
+          skillNotesOpen = !skillNotesOpen;
+          renderDetail();
+        } else if (target.dataset.action === "close-modal") {
+          closeModal();
+        } else if (target.dataset.action === "backdrop-close" && event.target === target) {
+          closeModal();
+        } else if (target.dataset.action === "add-xp") {
+          event.stopPropagation();
+          var skill = getSkill(activeSkillId);
+          var category = getCategory(skill, target.dataset.categoryId);
+          if (!category) return;
+          category.xp += 1;
+          state.xpHistory.push({ skillId: skill.id, categoryId: category.id });
+          saveState(true);
+          renderDetail();
+          showToast("+1 XP · " + category.name);
+        } else if (target.dataset.action === "undo-xp") {
+          var lastAction = state.xpHistory.pop();
+          if (!lastAction) return;
+          var originalSkill = getSkill(lastAction.skillId);
+          var originalCategory = getCategory(originalSkill, lastAction.categoryId);
+          if (!originalCategory || originalCategory.xp < 1) {
+            saveState(true);
+            renderDetail();
+            showToast("That XP entry is no longer available to undo.");
+            return;
+          }
+          originalCategory.xp -= 1;
+          saveState(true);
+          renderDetail();
+          showToast("Undid +1 XP · " + originalCategory.name);
+        } else if (target.dataset.categoryId && !target.dataset.action) {
+          activeCategoryId = activeCategoryId === target.dataset.categoryId ? null : target.dataset.categoryId;
+          renderDetail();
+        } else if (target.dataset.skillId) {
+          showSkill(target.dataset.skillId);
+        }
+      }
+
+      function handleInput(event) {
+        var field = event.target;
+        if (!field.matches("textarea[data-description]")) return;
+        var skill = getSkill(activeSkillId);
+        if (!skill) return;
+        if (field.dataset.description === "skill") {
+          skill.description = field.value;
+        } else {
+          var category = getCategory(skill, activeCategoryId);
+          if (!category) return;
+          category.description = field.value;
+        }
+        saveState();
+      }
+
+      document.addEventListener("click", handleClick);
+      document.addEventListener("input", handleInput);
+      document.addEventListener("focusout", function (event) {
+        if (event.target.matches("textarea[data-description]") && firestore && cloudUser && cloudSaveTimer !== null) {
+          flushCloudSave();
+        }
+      });
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && modalRoot.firstChild) closeModal();
+      });
+      document.getElementById("add-skill-button").addEventListener("click", function () { openModal("skill"); });
+
+      renderDashboard();
+      initializeCloud();
+      window.addEventListener("online", function () {
+        if (firestore && cloudUser) queueCloudSave();
+      });
+    }());
+  </script>
+</body>
+</html>
