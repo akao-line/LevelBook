@@ -984,21 +984,17 @@
             showToast("Could not finish setting up cloud sync.");
           });
         });
-        firebaseAuth.getRedirectResult().catch(function (error) {
-          console.error("Could not finish Google sign-in:", error);
-          setSyncStatus("Sign-in failed", "error");
-          showToast("Google sign-in failed. Check Firebase Authentication settings.");
-        });
       }
 
       async function signInWithGoogle() {
         try {
           var provider = new firebase.auth.GoogleAuthProvider();
-          await firebaseAuth.signInWithRedirect(provider);
+          var result = await firebaseAuth.signInWithPopup(provider);
+          await handleAuthSession(result.user);
         } catch (error) {
           console.error("Google sign-in failed:", error);
           setSyncStatus("Sign-in failed", "error");
-          showToast("Google sign-in failed. Check Firebase Authentication and authorized domains.");
+          showToast("Google sign-in failed. Check Firebase Authentication settings and allow pop-ups for this site.");
         }
       }
 
